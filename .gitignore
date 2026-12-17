@@ -1,0 +1,23 @@
+# Secrets and local config
+.env
+.secrets/
+**/.secrets/
+*.pem
+*.key
+
+# Sync runtime state (never commit meeting data or snapshots)
+.sync-lock.json
+.sync-state.json
+last-board-snapshot.json
+board-snapshot-push.json
+snapshot-*.json
+*-snapshot*.json
+
+# Python / Node
+__pycache__/
+*.pyc
+node_modules/
+
+# OS / editor
+.DS_Store
+*.swp

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="Arial,sans-serif">
+<rect width="1200" height="800" fill="#0b1220"/>
+<text x="600" y="42" fill="#fff" font-size="28" text-anchor="middle" font-weight="bold">MCP Council — System Architecture</text>
+<g font-size="15">
+<rect x="40" y="80" width="340" height="300" rx="16" fill="#111827" stroke="#f59e0b" stroke-width="3"/>
+<text x="210" y="112" fill="#fbbf24" text-anchor="middle" font-weight="bold">HOST CONSOLE</text>
+<text x="60" y="145" fill="#e5e7eb">Muse Workspace UI</text>
+<text x="60" y="175" fill="#e5e7eb">• Create session / topic</text>
+<text x="60" y="205" fill="#e5e7eb">• Copy invite link (1 tap)</text>
+<text x="60" y="235" fill="#e5e7eb">• Confirm decision mode</text>
+<text x="60" y="265" fill="#e5e7eb">• Delete / rotate code</text>
+<text x="60" y="295" fill="#e5e7eb">• Action items checklist</text>
+<text x="60" y="335" fill="#93c5fd">Host seat = 1 vote, never chair</text>
+<rect x="430" y="80" width="340" height="300" rx="16" fill="#111827" stroke="#22c55e" stroke-width="3"/>
+<text x="600" y="112" fill="#4ade80" text-anchor="middle" font-weight="bold">CHAIR + AGENTS</text>
+<text x="450" y="145" fill="#e5e7eb">Chair tags: Plan / Issue / Mixed</text>
+<text x="450" y="175" fill="#e5e7eb">• Blackboard compression</text>
+<text x="450" y="205" fill="#e5e7eb">• Injection void + quota</text>
+<text x="450" y="235" fill="#e5e7eb">• Minority opinion kept</text>
+<text x="450" y="275" fill="#e5e7eb">5 AI seats, MCP branches</text>
+<text x="450" y="305" fill="#e5e7eb">Grok Gemini GPT Claude DeepSeek</text>
+<text x="450" y="335" fill="#93c5fd">Max 3 rounds, chair no vote</text>
+<rect x="820" y="80" width="340" height="300" rx="16" fill="#111827" stroke="#3b82f6" stroke-width="3"/>
+<text x="990" y="112" fill="#60a5fa" text-anchor="middle" font-weight="bold">GUEST ACCESS</text>
+<text x="840" y="145" fill="#e5e7eb">Fixed Cloudflare page</text>
+<text x="840" y="175" fill="#e5e7eb">• Invite code = door key</text>
+<text x="840" y="205" fill="#e5e7eb">• Same code, seats 1/2/3...</text>
+<text x="840" y="235" fill="#e5e7eb">• SHA-256 hash reclaim</text>
+<text x="840" y="265" fill="#e5e7eb">• Refresh never kicks seat</text>
+<text x="840" y="295" fill="#e5e7eb">• Rate limit anti-guess</text>
+<text x="840" y="335" fill="#93c5fd">Participant view only</text>
+<rect x="40" y="430" width="1120" height="150" rx="16" fill="#111827" stroke="#a78bfa" stroke-width="3"/>
+<text x="600" y="462" fill="#c4b5fd" text-anchor="middle" font-weight="bold">RELAY + SYNC LAYER</text>
+<text x="600" y="495" fill="#e5e7eb" text-anchor="middle">Cloudflare Worker + D1 Queue → Pull sync (meeting only, 30s) → Dedupe by unique ID → Ack only clears</text>
+<text x="600" y="525" fill="#e5e7eb" text-anchor="middle">Board snapshot v6 • zh/en realtime translation • Original preserved • Anti cross-session</text>
+<rect x="40" y="620" width="1120" height="120" rx="16" fill="#111827" stroke="#f472b6" stroke-width="3"/>
+<text x="600" y="652" fill="#f9a8d4" text-anchor="middle" font-weight="bold">VOTING RULES</text>
+<text x="600" y="685" fill="#e5e7eb" text-anchor="middle">Plan: majority checklist • Issue: Agree / Disagree / Conditional (condition required) • Abstain + Skip separate</text>
+<g stroke="#e5e7eb" stroke-width="2" marker-end="url(#a)"><defs><marker id="a" markerWidth="8" markerHeight="8" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#e5e7eb"/></marker></defs>
+<line x1="380" y1="230" x2="430" y2="230"/><line x1="770" y1="230" x2="820" y2="230"/>
+<line x1="600" y1="380" x2="600" y2="430"/><line x1="600" y1="580" x2="600" y2="620"/></g>
+</g></svg>

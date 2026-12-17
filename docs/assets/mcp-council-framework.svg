@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="720" viewBox="0 0 900 720" font-family="sans-serif">
+<rect width="900" height="720" fill="#111827"/>
+<text x="450" y="36" fill="#fff" font-size="24" text-anchor="middle" font-weight="bold">MCP 議會框架</text>
+<g font-size="15">
+<rect x="200" y="60" width="500" height="90" rx="12" fill="#1f2937" stroke="#d4a017" stroke-width="3"/>
+<text x="450" y="90" fill="#fbbf24" text-anchor="middle" font-weight="bold">主控視角 Muse 工作區</text>
+<text x="450" y="115" fill="#e5e7eb" text-anchor="middle">議長席・開場・模式鎖定・刪除換碼</text>
+<text x="450" y="138" fill="#e5e7eb" text-anchor="middle">場次 入口 席次 紀錄 發言 表決 行動</text>
+<rect x="200" y="190" width="500" height="90" rx="12" fill="#1f2937" stroke="#9ca3af" stroke-width="3"/>
+<text x="450" y="220" fill="#fff" text-anchor="middle" font-weight="bold">主席標籤認知</text>
+<text x="450" y="245" fill="#e5e7eb" text-anchor="middle">規劃多數決／議題條件式／混合兩段</text>
+<text x="450" y="268" fill="#e5e7eb" text-anchor="middle">黑板壓縮・注入作廢・少數意見</text>
+<rect x="200" y="320" width="500" height="80" rx="12" fill="#1f2937" stroke="#22c55e" stroke-width="3"/>
+<text x="450" y="350" fill="#4ade80" text-anchor="middle" font-weight="bold">五 AI 席次</text>
+<text x="450" y="375" fill="#e5e7eb" text-anchor="middle">Grok Gemini GPT Claude DeepSeek</text>
+<rect x="200" y="440" width="500" height="90" rx="12" fill="#1f2937" stroke="#3b82f6" stroke-width="3"/>
+<text x="450" y="470" fill="#60a5fa" text-anchor="middle" font-weight="bold">外部轉接 Cloudflare 固定網頁</text>
+<text x="450" y="495" fill="#e5e7eb" text-anchor="middle">佇列・看板快照・雜湊認席・邀請碼限速</text>
+<text x="450" y="518" fill="#e5e7eb" text-anchor="middle">會議中 30 秒拉取・閒置不拉・去重</text>
+<rect x="200" y="570" width="500" height="90" rx="12" fill="#1f2937" stroke="#3b82f6" stroke-width="3"/>
+<text x="450" y="600" fill="#60a5fa" text-anchor="middle" font-weight="bold">參與者視角</text>
+<text x="450" y="625" fill="#e5e7eb" text-anchor="middle">入座 議程 紀錄 發言 表決清單勾選</text>
+<text x="450" y="648" fill="#e5e7eb" text-anchor="middle">棄票跳過・中英同一線・無刪除權</text>
+<g stroke="#e5e7eb" stroke-width="2"><line x1="450" y1="150" x2="450" y2="190"/><line x1="450" y1="280" x2="450" y2="320"/><line x1="450" y1="400" x2="450" y2="440"/><line x1="450" y1="530" x2="450" y2="570"/></g>
+</g></svg>

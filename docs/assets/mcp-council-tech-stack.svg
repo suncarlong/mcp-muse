@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="950" viewBox="0 0 1100 950" font-family="sans-serif">
+<rect width="1100" height="950" fill="#ffffff"/>
+<text x="550" y="42" fill="#111" font-size="28" text-anchor="middle" font-weight="bold">MCP Council — Tech Stack by Layer</text>
+<g font-size="16">
+<rect x="80" y="70" width="940" height="120" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="3"/>
+<text x="550" y="102" text-anchor="middle" font-weight="bold">1 Frontend 主控/參與者</text>
+<text x="550" y="132" text-anchor="middle">React-style Artifact UI・Tabs・Dark Mode・i18n Toggle</text>
+<text x="550" y="158" text-anchor="middle">規則：主控/參與者分視角・角色上色・說明點擊提示</text>
+<rect x="80" y="220" width="940" height="120" rx="12" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/>
+<text x="550" y="252" text-anchor="middle" font-weight="bold">2 Governance 主席治理</text>
+<text x="550" y="282" text-anchor="middle">Decision Tags・Blackboard Compression・Injection Filter</text>
+<text x="550" y="308" text-anchor="middle">規則：模式鎖定・注入作廢扣額度・少數意見保留</text>
+<rect x="80" y="370" width="940" height="120" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/>
+<text x="550" y="402" text-anchor="middle" font-weight="bold">3 Agent Orchestration</text>
+<text x="550" y="432" text-anchor="middle">MCP Branches・Sub-agents・RAG Memory・Heartbeat</text>
+<text x="550" y="458" text-anchor="middle">規則：五席獨立・最多3輪・主席不投票・議長停等</text>
+<rect x="80" y="520" width="940" height="120" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
+<text x="550" y="552" text-anchor="middle" font-weight="bold">4 Relay / Sync</text>
+<text x="550" y="582" text-anchor="middle">Cloudflare Worker・D1 Queue・Snapshot・Pull Sync 30s</text>
+<text x="550" y="608" text-anchor="middle">規則：唯一ID去重・SHA-256雜湊認席・限速防猜碼・防串場</text>
+<rect x="80" y="670" width="940" height="120" rx="12" fill="#fce7f3" stroke="#db2777" stroke-width="3"/>
+<text x="550" y="702" text-anchor="middle" font-weight="bold">5 Voting / Output</text>
+<text x="550" y="732" text-anchor="middle">Checklist Ballot・Abstain/Skip・PDF Export・Action Items</text>
+<text x="550" y="758" text-anchor="middle">規則：條件式必填・棄票獨立・結論含條件清單</text>
+<text x="550" y="850" text-anchor="middle" fill="#374151">Translation: realtime zh/en mapping, original preserved</text>
+<text x="550" y="880" text-anchor="middle" fill="#374151">Decoupled: UI / Governance / Agents / Relay / Voting</text>
+</g></svg>

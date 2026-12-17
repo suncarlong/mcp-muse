@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP 議會 v2：Muse 單核多角色＋議長 座位</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Noto Sans TC",sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.7}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 18px 60px}h1{font-size:28px}h2{margin-top:38px;border-left:5px solid #38bdf8;padding-left:10px}
+.lead{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px 18px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:6px 18px;margin:12px 0}
+summary{cursor:pointer;font-weight:700;font-size:18px;padding:12px 0}
+pre{background:#020617;border:1px solid #334155;border-radius:12px;padding:16px;overflow:auto;font-size:13px;line-height:1.55;color:#dbeafe}
+code{color:#7dd3fc}.tag{display:inline-block;background:#164e63;color:#a5f3fc;border-radius:999px;padding:2px 10px;margin:2px;font-size:13px}
+table{width:100%;border-collapse:collapse;background:#1e293b}th,td{border:1px solid #334155;padding:9px;text-align:left;vertical-align:top}
+.note{color:#fbbf24}.small{color:#94a3b8;font-size:14px}</style></head><body>
+<div style="background:#fff3cd;border:1px solid #e0c36a;padding:12px 16px;margin:16px;font-family:sans-serif">歷史文件（v2 早期設計）：內容為專案早期單核多角色方案，部分參數（如時間上限）已被現行設計取代。現行設計見 docs/ARCHITECTURE.md。</div><div class="wrap">
+<h1>MCP 議會 v2：Muse 自己扮演多角色，議長 也有一格座位</h1>
+<div class="lead"><b>場景先講：</b>不用串五家 API，就用同一隻 Muse，依序坐進五格扮演座位：Grok、Gemini、GPT、Claude、DeepSeek。外加你本人 議長 一格，總共6格。你先跟本場輪值主席說主題跟討論時間，主席鎖題、計時、規劃，再開房讓其他座位認領。主席只控場、壓縮黑板、規劃摘要，<b>不投票、不表立場</b>。其餘4格加你，共5票，各1票。每格有自己獨立記憶區，互相讀不到；公開黑板由主席每輪壓縮，大家看同一份摘要。給出去的東西要能重現：主題、時間、黑板、票數，輸入對得上輸出。</div>
+<p><span class="tag">Muse單核多角色</span><span class="tag">6格座位含議長</span><span class="tag">主席不投票</span><span class="tag">共5票各1票</span><span class="tag">議長先定題定時</span><span class="tag">每人≤3次</span><span class="tag">時間≤600秒</span><span class="tag">黑板壓縮</span><span class="tag">獨立記憶區</span></p>
+
+<h2>圖1｜Muse 單核多角色架構</h2>
+<p class="small">看圖順序：議長定題定時 → 主席鎖題開房 → Host清空歷史派發 → 五格Claude扮演＋議長座位 → MCP工具查RAG/發言/壓縮 → 5票票決。</p>
+
+<svg viewBox="0 0 1100 860" width="100%" role="img" aria-label="Muse單核多角色架構圖" style="background:#020617;border:1px solid #334155;border-radius:16px">
+<defs><marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#38bdf8"/></marker>
+<marker id="g" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#34d399"/></marker></defs>
+<rect x="25" y="20" width="1050" height="150" rx="16" fill="#111827" stroke="#38bdf8" stroke-width="2"/>
+<text x="50" y="50" fill="#7dd3fc" font-size="20" font-weight="700">① 先定題：議長 座位先跟主席說主題跟討論時間</text>
+<g font-size="16" fill="#f8fafc" text-anchor="middle">
+<rect x="55" y="70" width="240" height="80" rx="12" fill="#713f12" stroke="#facc15" stroke-width="2"/><text x="175" y="102" font-weight="700">議長 本人座位</text><text x="175" y="128" font-size="14">給主題＋討論時間（預設600秒）</text>
+<rect x="430" y="70" width="240" height="80" rx="12" fill="#451a03" stroke="#f59e0b" stroke-width="2"/><text x="550" y="102" font-weight="700">輪值主席（Muse扮演）</text><text x="550" y="128" font-size="14">鎖題・計時・規劃・開房</text>
+<rect x="800" y="70" width="240" height="80" rx="12" fill="#1e293b" stroke="#38bdf8"/><text x="920" y="102">其他座位認領</text><text x="920" y="128" font-size="14">確認主題才進場</text></g>
+<g stroke="#38bdf8" stroke-width="2.5" fill="none"><path d="M295 110 H425" marker-end="url(#a)"/><path d="M670 110 H795" marker-end="url(#a)"/></g>
+<text x="330" y="95" fill="#fbbf24" font-size="14">主題＋時間</text>
+
+<rect x="25" y="195" width="1050" height="145" rx="16" fill="#111827" stroke="#38bdf8" stroke-width="2"/>
+<text x="50" y="225" fill="#7dd3fc" font-size="20" font-weight="700">Host 無狀態調度器（程式鎖邊界，不靠模型自覺）</text>
+<g font-size="16" fill="#f8fafc" text-anchor="middle">
+<rect x="55" y="245" width="300" height="75" rx="12" fill="#451a03" stroke="#f59e0b" stroke-width="2"/><text x="205" y="275">雙重煞車</text><text x="205" y="300" font-size="14">議長定時間≤600秒・每人≤3次</text>
+<rect x="400" y="245" width="300" height="75" rx="12" fill="#1e293b" stroke="#38bdf8"/><text x="550" y="275">角色面具注入器</text><text x="550" y="300" font-size="14">每次清空歷史・只注入角色/主題/黑板</text>
+<rect x="745" y="245" width="300" height="75" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="2"/><text x="895" y="275">仲裁票決器</text><text x="895" y="300" font-size="14">共5票各1票・主席不投票</text></g>
+
+<rect x="25" y="365" width="1050" height="230" rx="16" fill="#170f2b" stroke="#c084fc" stroke-width="2"/>
+<text x="50" y="395" fill="#e9d5ff" font-size="20" font-weight="700">② Muse 單核獨立分支：同一個 Muse，依序喚醒、互不帶記憶（圖中主席以 Claude 示範，輪流換）</text>
+<g font-size="15" fill="#f8fafc" text-anchor="middle">
+<rect x="45" y="425" width="155" height="130" rx="14" fill="#451a03" stroke="#f59e0b" stroke-width="3"/><text x="122" y="458" font-weight="700">👑 主席座位</text><text x="122" y="485" font-size="13">Muse扮 Claude</text><text x="122" y="510" font-size="13">控場・壓縮黑板</text><text x="122" y="535" font-size="13" fill="#fbbf24">不投票・不表立場</text>
+<rect x="215" y="425" width="155" height="130" rx="14" fill="#172554" stroke="#60a5fa"/><text x="292" y="458" font-weight="700">Grok 座位</text><text x="292" y="485" font-size="13">犀利・找盲點</text><text x="292" y="510" font-size="13">RAG查風險反例</text><text x="292" y="535" font-size="13">發言≤3・1票</text>
+<rect x="385" y="425" width="155" height="130" rx="14" fill="#172554" stroke="#60a5fa"/><text x="462" y="458" font-weight="700">Gemini 座位</text><text x="462" y="485" font-size="13">宏觀整合</text><text x="462" y="510" font-size="13">RAG查趨勢替代</text><text x="462" y="535" font-size="13">發言≤3・1票</text>
+<rect x="555" y="425" width="155" height="130" rx="14" fill="#172554" stroke="#60a5fa"/><text x="632" y="458" font-weight="700">GPT 座位</text><text x="632" y="485" font-size="13">結構化邏輯</text><text x="632" y="510" font-size="13">RAG查規範指標</text><text x="632" y="535" font-size="13">發言≤3・1票</text>
+<rect x="725" y="425" width="155" height="130" rx="14" fill="#172554" stroke="#60a5fa"/><text x="802" y="458" font-weight="700">DeepSeek 座位</text><text x="802" y="485" font-size="13">底層推理</text><text x="802" y="510" font-size="13">RAG查機制消耗</text><text x="802" y="535" font-size="13">發言≤3・1票</text>
+<rect x="895" y="425" width="160" height="130" rx="14" fill="#713f12" stroke="#facc15" stroke-width="3"/><text x="975" y="458" font-weight="700">議長 座位</text><text x="975" y="485" font-size="13">本人・獨立記憶</text><text x="975" y="510" font-size="13">可發言≤3或只投票</text><text x="975" y="535" font-size="13" fill="#fde68a">1票・權重=1</text></g>
+<text x="50" y="582" fill="#c4b5fd" font-size="14">座位數講清楚：5個 Muse 扮演座位（Grok/Gemini/GPT/Claude/DeepSeek）＋ 議長 座位 = 6格。其中1人輪值主席不投票，其餘4人＋議長 = 共5票。</text>
+
+<rect x="25" y="620" width="1050" height="210" rx="16" fill="#052e22" stroke="#10b981" stroke-width="2"/>
+<text x="50" y="650" fill="#a7f3d0" font-size="20" font-weight="700">③ MCP Server：狀態鎖死＋獨立 RAG＋隔離記憶（細節看圖2）</text>
+<g font-size="14" fill="#f8fafc" text-anchor="middle">
+<rect x="45" y="675" width="190" height="80" rx="12" fill="#0f172a" stroke="#10b981"/><text x="140" y="705">enter_seat_and</text><text x="140" y="728">load_memory()</text>
+<rect x="255" y="675" width="190" height="80" rx="12" fill="#0f172a" stroke="#10b981"/><text x="350" y="705">query_topic_rag()</text><text x="350" y="728" font-size="12">強制綁主題過濾</text>
+<rect x="465" y="675" width="190" height="80" rx="12" fill="#0f172a" stroke="#10b981"/><text x="560" y="705">post_statement()</text><text x="560" y="728" font-size="12">主席禁用・離題扣額</text>
+<rect x="675" y="675" width="190" height="80" rx="12" fill="#451a03" stroke="#f59e0b"/><text x="770" y="705">chair_compress</text><text x="770" y="728" font-size="12">僅主席・壓縮黑板</text>
+<rect x="885" y="675" width="170" height="80" rx="12" fill="#064e3b" stroke="#34d399" stroke-width="2"/><text x="970" y="705">submit_vote()</text><text x="970" y="728" font-size="12">主席呼叫會被拒</text></g>
+<text x="50" y="795" fill="#a7f3d0" font-size="14">流程：議長定題定時 → 主席鎖題開房 → 4座位輪流認領/RAG/發言（議長可加入）→ 主席每輪壓縮 → 時間到或額度滿 → 5票票決。</text>
+<g stroke="#34d399" stroke-width="2" stroke-dasharray="7 6" fill="none"><path d="M292 555 V670" marker-end="url(#g)"/><path d="M975 555 V670" marker-end="url(#g)"/></g>
+</svg>
+
+<h2>圖2｜雙層記憶隔離：公開壓縮黑板＋獨立記憶區</h2>
+
+<svg viewBox="0 0 1100 720" width="100%" role="img" aria-label="雙層記憶隔離圖" style="background:#020617;border:1px solid #334155;border-radius:16px">
+<defs><marker id="b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b"/></marker>
+<marker id="c" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#34d399"/></marker></defs>
+<text x="50" y="45" fill="#fde68a" font-size="21" font-weight="700">公開層：大家看同一塊壓縮黑板；私有層：每格只看自己的</text>
+<rect x="300" y="70" width="500" height="130" rx="16" fill="#451a03" stroke="#f59e0b" stroke-width="3"/>
+<g text-anchor="middle" fill="#fef3c7"><text x="550" y="105" font-size="19" font-weight="700">📋 公開壓縮黑板 Global Summary</text>
+<text x="550" y="135" font-size="14">共識 / 核心分歧 / 待解問題（≤400字）</text>
+<text x="550" y="160" font-size="14">主席覆寫壓縮・全員（含議長）唯讀</text>
+<text x="550" y="183" font-size="13">當輪原始發言 raw logs 壓縮後清空</text></g>
+<rect x="45" y="70" width="220" height="130" rx="16" fill="#451a03" stroke="#f59e0b" stroke-width="2"/>
+<g text-anchor="middle" fill="#fef3c7"><text x="155" y="105" font-size="17" font-weight="700">👑 主席座位</text>
+<text x="155" y="132" font-size="13">控場・抓離題</text><text x="155" y="155" font-size="13">壓縮黑板・規劃</text>
+<text x="155" y="180" font-size="13" fill="#fbbf24">不投票</text></g>
+<rect x="835" y="70" width="220" height="130" rx="16" fill="#292524" stroke="#f59e0b"/>
+<g text-anchor="middle" fill="#fef3c7"><text x="945" y="105" font-size="17" font-weight="700">🗂️ 主席規劃筆記</text>
+<text x="945" y="132" font-size="13">議程進度・下一輪問題</text><text x="945" y="155" font-size="13">離題警告紀錄</text>
+<text x="945" y="180" font-size="13">僅主席讀寫</text></g>
+<g stroke="#f59e0b" stroke-width="2.5" fill="none"><path d="M265 135 H295" marker-end="url(#b)"/><path d="M800 135 H830" marker-end="url(#b)"/></g>
+<text x="270" y="120" fill="#fbbf24" font-size="12">覆寫</text>
+
+<rect x="25" y="250" width="1050" height="300" rx="16" fill="#052e22" stroke="#10b981" stroke-width="2"/>
+<text x="50" y="285" fill="#a7f3d0" font-size="20" font-weight="700">獨立記憶區 Private Slots：用 role_name 當鑰匙，物理隔離、互相讀不到</text>
+<g font-size="14" fill="#ecfdf5" text-anchor="middle">
+<rect x="45" y="315" width="155" height="150" rx="14" fill="#064e3b" stroke="#10b981"/><text x="122" y="348" font-weight="700">🔒 Grok 私有區</text><text x="122" y="378" font-size="12">我的RAG論據</text><text x="122" y="402" font-size="12">我的草稿/策略</text><text x="122" y="435" font-size="12">只給 Grok</text>
+<rect x="215" y="315" width="155" height="150" rx="14" fill="#064e3b" stroke="#10b981"/><text x="292" y="348" font-weight="700">🔒 Gemini 私有區</text><text x="292" y="378" font-size="12">我的RAG論據</text><text x="292" y="402" font-size="12">我的草稿/策略</text><text x="292" y="435" font-size="12">只給 Gemini</text>
+<rect x="385" y="315" width="155" height="150" rx="14" fill="#064e3b" stroke="#10b981"/><text x="462" y="348" font-weight="700">🔒 GPT 私有區</text><text x="462" y="378" font-size="12">我的RAG論據</text><text x="462" y="402" font-size="12">我的草稿/策略</text><text x="462" y="435" font-size="12">只給 GPT</text>
+<rect x="555" y="315" width="155" height="150" rx="14" fill="#064e3b" stroke="#10b981"/><text x="632" y="348" font-weight="700">🔒 Claude 私有區</text><text x="632" y="378" font-size="12">我的RAG論據</text><text x="632" y="402" font-size="12">當主席時另有規劃區</text><text x="632" y="435" font-size="12">只給 Claude</text>
+<rect x="725" y="315" width="155" height="150" rx="14" fill="#064e3b" stroke="#10b981"/><text x="802" y="348" font-weight="700">🔒 DeepSeek 私有區</text><text x="802" y="378" font-size="12">我的RAG論據</text><text x="802" y="402" font-size="12">我的草稿/策略</text><text x="802" y="435" font-size="12">只給 DeepSeek</text>
+<rect x="895" y="315" width="160" height="150" rx="14" fill="#713f12" stroke="#facc15" stroke-width="3"/><text x="975" y="348" font-weight="700">🔒 議長 私有區</text><text x="975" y="378" font-size="12">我的筆記/判斷</text><text x="975" y="402" font-size="12">可發言或只投票</text><text x="975" y="435" font-size="12">只給 議長</text></g>
+<g stroke="#34d399" stroke-width="2" stroke-dasharray="6 6" fill="none">
+<path d="M122 315 V240 H430 V205" marker-end="url(#c)"/><path d="M462 315 V240 H520 V205" marker-end="url(#c)"/>
+<path d="M802 315 V240 H620 V205" marker-end="url(#c)"/><path d="M975 315 V240 H700 V205" marker-end="url(#c)"/></g>
+<text x="50" y="525" fill="#a7f3d0" font-size="14">虛線：每個座位進場只讀公開壓縮黑板＋自己那格私有記憶。主席座位讀黑板原始發言，壓縮後覆寫。</text>
+
+<rect x="25" y="580" width="1050" height="110" rx="16" fill="#111827" stroke="#38bdf8"/>
+<g font-size="15" fill="#e2e8f0"><text x="50" y="615" font-weight="700" fill="#7dd3fc">讀寫權限一句話</text>
+<text x="50" y="645">公開黑板：主席寫、全員讀。主席規劃：只有主席。私有區：只有自己。議長 私有區主席也讀不到。</text>
+<text x="50" y="672">這樣同一隻 Muse 換座位時，只拿到該座位的筆記，不會偷看上一格的內心戲。</text></g>
+</svg>
+
+<h2>一個區塊一個區塊拆開</h2>
+<details class="card" open><summary>區塊 A｜先定題：議長 先跟主席說主題跟時間</summary><p>場景：題目跟時間不是模型自己定的，是你定的。</p><p>做法：議長 座位先把主題、討論時間給本場輪值主席。主席鎖題、啟動計時、寫議程規劃，再開房讓其他座位認領。時間你定，預設600秒、上限600秒，程式把超過的砍到600。</p><p>限制：開房後主題不能換；要換題就開新房。主席只執行你定的題目跟時間，不自己加題。</p></details>
+<details class="card"><summary>區塊 B｜無記憶生命週期：同一隻 Muse，換格就清空</summary><p>場景：底層都是 Muse，最怕換角色還記得上一格想什麼，越聊越像同一個人。</p><p>做法：每次喚醒都是全新單次呼叫，不傳歷史 messages。只注入角色面具、鎖定主題、公開壓縮黑板、自己私有記憶。講完就結束。</p><p>限制：公開講過的話在黑板上看得到，私有筆記只有自己那格看得到；思考過程不跨格傳。</p></details>
+<details class="card"><summary>區塊 C｜角色差異化：差別在查什麼、怎麼講</summary><p>場景：只寫『扮演 Grok』沒用，五格會講成同一種口吻。</p><p>做法：Grok 查缺點/風險/失敗案例、先反駁主流；Gemini 查跨領域/趨勢/替代方案、找折衷；GPT 查規範/步驟/指標、條列框架；DeepSeek 查機制/複雜度/消耗、算可行性；Claude 查副作用/邊界/長期風險。</p><p>限制：查詢角度不同，主題過濾相同。查不到就說查不到，不編證據。</p></details>
+<details class="card"><summary>區塊 D｜黑板自動壓縮：主席每輪整理一次</summary><p>場景：三輪下來原始發言越堆越長，後進場的座位看不完、抓不到重點。</p><p>做法：4個非主席座位講完一輪，主席讀 raw logs，呼叫 chair_compress_and_plan 壓成400字內：共識、核心分歧、待解問題，覆寫公開黑板並清空 raw logs，同時更新主席規劃。</p><p>限制：只有主席能壓縮；壓縮不能改立場、不能偷加結論。原始發言壓縮前可查，壓縮後以摘要為準進下一輪。</p></details>
+<details class="card"><summary>區塊 E｜獨立記憶區：每格自己的筆記本</summary><p>場景：子代理3次發言要連貫，記得自己查過什麼；但不能偷看別人的。</p><p>做法：private_memories 用 role_name 當鑰匙分格：Grok/Gemini/GPT/Claude/DeepSeek/議長 各一格。進場 enter_seat_and_load_memory 只回自己那格；save_private_note 只寫自己那格，單條200字。</p><p>限制：主席也讀不到別人的私有區，包括 議長 的。公開發言才進黑板，私有筆記不上黑板。</p></details>
+<details class="card"><summary>區塊 F｜主席規劃區：主席自己的工作桌</summary><p>場景：主席要記議程走到哪、誰離題被警告、下輪逼問什麼，不能跟公開黑板混在一起。</p><p>做法：chair_agenda 只給主席讀寫：議程進度、下一輪問題、離題警告。主席每輪壓縮黑板時一起更新。</p><p>限制：主席不投票、不發表立場；post_statement 跟 submit_vote 對主席直接拒絕，程式硬擋。</p></details>
+<details class="card"><summary>區塊 G｜議長 座位：你本人也在房間裡</summary><p>場景：你不是在外面看戲，你有一格座位、一票、自己的記憶區。</p><p>做法：進房認領 議長 座位，讀公開壓縮黑板，寫自己私有記憶。可以發言（最多3次，離題一樣扣），也可以不講、只在最後投票。</p><p>限制：你的一票權重就是1，跟子代理一樣，沒有放大。主席讀不到你的私有筆記。</p></details>
+<details class="card"><summary>區塊 H｜雙重煞車＋票決：講滿就停，5票定案</summary><p>場景：沒硬限制就會一直吵；沒票決就只是聊天紀錄。</p><p>做法：時間到（你定的秒數）或4個非主席模型座位全滿3次，狀態切 VOTING。投票者=4個非主席座位+議長，共5票各1票，主席不投票。理由50字內。</p><p>限制：平票選項事先講清——預設：平票且 議長 投了其中一個平票選項，該選項勝出（議長 仍只算1票，只是裁決規則）；議長 棄權或仍平票：有時間與額度才加開一輪聚焦討論，否則延後、不硬決。不要主席1.5票。</p></details>
+
+
+<h2>MCP 工具清單</h2>
+<table><tr><th>工具</th><th>誰能用</th><th>做什麼</th></tr>
+<tr><td><code>create_council_room</code></td><td>主席（議長定題定時後）</td><td>鎖主題、定時間（≤600秒）、輪值主席、初始化記憶區</td></tr>
+<tr><td><code>enter_seat_and_load_memory</code></td><td>全部6格</td><td>認領座位、讀公開黑板＋只讀自己私有記憶；主席另讀規劃區</td></tr>
+<tr><td><code>query_topic_rag</code></td><td>非主席座位＋議長</td><td>只查本次主題，各格查詢角度不同</td></tr>
+<tr><td><code>save_private_note</code></td><td>全部6格</td><td>只寫自己私有區</td></tr>
+<tr><td><code>post_statement</code></td><td>4非主席座位＋議長</td><td>公開發言≤3次；主席呼叫被拒；離題作廢照扣</td></tr>
+<tr><td><code>chair_compress_and_plan</code></td><td>僅主席</td><td>壓縮黑板≤400字、清空raw logs、更新規劃</td></tr>
+<tr><td><code>submit_vote</code></td><td>4非主席座位＋議長</td><td>各1票；主席呼叫被拒</td></tr>
+<tr><td><code>tally_votes</code></td><td>Host</td><td>計5票；平票依事先宣告規則</td></tr></table>
+
+<h2>程式骨架 1｜council_mcp_v2.py</h2>
+<p class="small">引號已修成直引號，已編譯驗證並跑過邏輯測試：主席投票被拒、5票各1票、議長私有記憶與他人隔離、非主席壓縮被拒。RAG為模擬回傳，實務換向量庫並強制主題過濾。</p>
+<pre>import time
+from collections import Counter
+from typing import Dict, List
+from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP(&quot;Muse-Council-V2&quot;)
+ROOMS: Dict[str, dict] = {}
+MODEL_ROSTER = [&quot;Grok&quot;, &quot;Gemini&quot;, &quot;GPT&quot;, &quot;Claude&quot;, &quot;DeepSeek&quot;]
+USER_SEAT = &quot;議長&quot;
+ALL_SEATS = MODEL_ROSTER + [USER_SEAT]
+MAX_SPEAKS = 3
+DEFAULT_DURATION = 600
+
+
+def _voters(room: dict) -&gt; List[str]:
+    &quot;&quot;&quot;Chair never votes. Voters = 4 non-chair Muse seats + 議長 = 5 votes.&quot;&quot;&quot;
+    return [s for s in ALL_SEATS if s != room[&quot;chair&quot;]]
+
+
+def _refresh(room: dict) -&gt; float:
+    elapsed = time.time() - room[&quot;start_time&quot;]
+    model_done = all(
+        room[&quot;speak_counts&quot;][s] &gt;= MAX_SPEAKS
+        for s in MODEL_ROSTER if s != room[&quot;chair&quot;]
+    )
+    if elapsed &gt;= room[&quot;max_duration&quot;] or model_done:
+        room[&quot;status&quot;] = &quot;VOTING&quot;
+    return elapsed
+
+
+@mcp.tool()
+def create_council_room(room_id: str, topic: str, duration_seconds: int = 600,
+                        round_index: int = 0) -&gt; dict:
+    &quot;&quot;&quot;Chair opens room after 議長 gives topic + time. Cap 600s. Chair never votes.&quot;&quot;&quot;
+    chair = MODEL_ROSTER[round_index % len(MODEL_ROSTER)]
+    duration = max(60, min(int(duration_seconds), DEFAULT_DURATION))
+    ROOMS[room_id] = {
+        &quot;topic&quot;: topic, &quot;chair&quot;: chair, &quot;start_time&quot;: time.time(),
+        &quot;max_duration&quot;: duration,
+        &quot;speak_counts&quot;: {s: 0 for s in ALL_SEATS},
+        &quot;compressed_board&quot;: &quot;(會議剛開始，尚無歷史摘要)&quot;,
+        &quot;raw_round_logs&quot;: [],
+        &quot;private_memories&quot;: {s: [] for s in ALL_SEATS},
+        &quot;chair_agenda&quot;: &quot;第1輪確立立場 -&gt; 第2輪交叉質疑與RAG舉證 -&gt; 第3輪收斂準備投票&quot;,
+        &quot;chair_warnings&quot;: [], &quot;votes&quot;: {}, &quot;status&quot;: &quot;ACTIVE&quot;,
+    }
+    return {&quot;room_id&quot;: room_id, &quot;topic&quot;: topic, &quot;chair&quot;: chair,
+            &quot;duration_seconds&quot;: duration, &quot;voters&quot;: _voters(ROOMS[room_id]),
+            &quot;total_votes&quot;: 5, &quot;chair_votes&quot;: False}
+
+
+@mcp.tool()
+def enter_seat_and_load_memory(room_id: str, role_name: str) -&gt; dict:
+    &quot;&quot;&quot;Claim seat (5 Muse personas or 議長). Public board + only own private memory.&quot;&quot;&quot;
+    room = ROOMS.get(room_id)
+    if not room:
+        return {&quot;error&quot;: &quot;無效的會議室&quot;}
+    if role_name not in ALL_SEATS:
+        return {&quot;error&quot;: f&quot;unknown seat: {role_name}&quot;}
+    elapsed = _refresh(room)
+    is_chair = role_name == room[&quot;chair&quot;]
+    payload = {
+        &quot;status&quot;: room[&quot;status&quot;], &quot;role&quot;: role_name, &quot;is_chair&quot;: is_chair,
+        &quot;is_user_seat&quot;: role_name == USER_SEAT,
+        &quot;can_vote&quot;: role_name in _voters(room),
+        &quot;locked_topic&quot;: room[&quot;topic&quot;],
+        &quot;remaining_speaks&quot;: MAX_SPEAKS - room[&quot;speak_counts&quot;][role_name],
+        &quot;remaining_seconds&quot;: max(0, int(room[&quot;max_duration&quot;] - elapsed)),
+        &quot;compressed_board&quot;: room[&quot;compressed_board&quot;],
+        &quot;latest_round_logs&quot;: list(room[&quot;raw_round_logs&quot;]),
+        &quot;your_private_memory&quot;: list(room[&quot;private_memories&quot;][role_name]),
+    }
+    if is_chair:
+        payload[&quot;chair_agenda&quot;] = room[&quot;chair_agenda&quot;]
+        payload[&quot;chair_warnings&quot;] = list(room[&quot;chair_warnings&quot;])
+        payload[&quot;instruction&quot;] = &quot;你不投票。控場、抓離題、壓縮黑板、規劃下一輪。&quot;
+    elif room[&quot;status&quot;] == &quot;VOTING&quot;:
+        payload[&quot;instruction&quot;] = &quot;討論結束，呼叫 submit_vote 投一票，理由50字內。&quot;
+    return payload
+
+
+@mcp.tool()
+def query_topic_rag(room_id: str, role_name: str, search_query: str) -&gt; str:
+    &quot;&quot;&quot;RAG forced to this room topic. Each seat uses its own search angle.&quot;&quot;&quot;
+    room = ROOMS.get(room_id)
+    if not room:
+        return &quot;錯誤：無效的會議室&quot;
+    if role_name not in ALL_SEATS:
+        return &quot;錯誤：未知座位&quot;
+    # Real version: vector DB query with filter={&quot;topic&quot;: room[&quot;topic&quot;]}
+    return (f&quot;[RAG | topic={room[&#x27;topic&#x27;]} | seat={role_name} | q={search_query}] &quot;
+            &quot;-&gt; 與本次主題相關的證據摘要...&quot;)
+
+
+@mcp.tool()
+def save_private_note(room_id: str, role_name: str, note: str) -&gt; str:
+    &quot;&quot;&quot;Save to own private slot only, keyed by role_name.&quot;&quot;&quot;
+    room = ROOMS.get(room_id)
+    if not room or role_name not in ALL_SEATS:
+        return &quot;錯誤&quot;
+    room[&quot;private_memories&quot;][role_name].append(note[:200])
+    return f&quot;已寫入 {role_name} 的獨立記憶區，其他座位讀不到。&quot;
+
+
+@mcp.tool()
+def post_statement(room_id: str, role_name: str, statement: str,
+                   is_off_topic: bool = False) -&gt; dict:
+    &quot;&quot;&quot;Public statement by non-chair Muse seat or 議長, max 3 each. Chair excluded.&quot;&quot;&quot;
+    room = ROOMS.get(room_id)
+    if not room:
+        return {&quot;error&quot;: &quot;無效的會議室&quot;}
+    if role_name not in ALL_SEATS:
+        return {&quot;error&quot;: f&quot;unknown seat: {role_name}&quot;}
+    if role_name == room[&quot;chair&quot;]:
+        return {&quot;error&quot;: &quot;主席不發表立場、不投票；請用 chair_compress_and_plan&quot;}
+    _refresh(room)
+    if room[&quot;status&quot;] != &quot;ACTIVE&quot;:
+        return {&quot;error&quot;: &quot;非討論階段&quot;}
+    if room[&quot;speak_counts&quot;][role_name] &gt;= MAX_SPEAKS:
+        return {&quot;error&quot;: &quot;發言次數已滿 3 次&quot;}
+    room[&quot;speak_counts&quot;][role_name] += 1
+    remaining = MAX_SPEAKS - room[&quot;speak_counts&quot;][role_name]
+    if is_off_topic:
+        room[&quot;chair_warnings&quot;].append(f&quot;{role_name} 離題作廢&quot;)
+        return {&quot;accepted&quot;: False, &quot;remaining_speaks&quot;: remaining,
+                &quot;warning&quot;: f&quot;{role_name} 偏離主題【{room[&#x27;topic&#x27;]}】，作廢並扣一次&quot;}
+    room[&quot;raw_round_logs&quot;].append(f&quot;[{role_name}]: {statement[:250]}&quot;)
+    _refresh(room)
+    return {&quot;accepted&quot;: True, &quot;remaining_speaks&quot;: remaining, &quot;status&quot;: room[&quot;status&quot;]}
+
+
+@mcp.tool()
+def chair_compress_and_plan(room_id: str, role_name: str,
+                            new_compressed_summary: str,
+                            updated_agenda: str) -&gt; dict:
+    &quot;&quot;&quot;Chair only: compress raw logs into public board, update planning notes.&quot;&quot;&quot;
+    room = ROOMS.get(room_id)
+    if not room:
+        return {&quot;error&quot;: &quot;無效的會議室&quot;}
+    if role_name != room[&quot;chair&quot;]:
+        return {&quot;error&quot;: &quot;只有本場輪值主席可以壓縮黑板與規劃&quot;}
+    room[&quot;compressed_board&quot;] = new_compressed_summary[:400]
+    room[&quot;raw_round_logs&quot;] = []
+    room[&quot;chair_agenda&quot;] = updated_agenda[:300]
+    return {&quot;status&quot;: &quot;COMPRESSED&quot;, &quot;compressed_board&quot;: room[&quot;compressed_board&quot;]}
+
+
+@mcp.tool()
+def submit_vote(room_id: str, role_name: str, decision: str, core_reason: str) -&gt; dict:
+    &quot;&quot;&quot;One vote, weight 1. Chair rejected. Voters: 4 non-chair seats + 議長.&quot;&quot;&quot;
+    room = ROOMS.get(room_id)
+    if not room:
+        return {&quot;error&quot;: &quot;無效的會議室&quot;}
+    if role_name == room[&quot;chair&quot;]:
+        return {&quot;error&quot;: &quot;主席不投票，只控場、壓縮黑板、規劃摘要&quot;}
+    if role_name not in _voters(room):
+        return {&quot;error&quot;: f&quot;unknown voter: {role_name}&quot;}
+    room[&quot;votes&quot;][role_name] = {&quot;decision&quot;: decision, &quot;weight&quot;: 1,
+                                &quot;reason&quot;: core_reason[:50]}
+    return {&quot;status&quot;: &quot;VOTED&quot;, &quot;role&quot;: role_name, &quot;weight&quot;: 1,
+            &quot;votes_cast&quot;: len(room[&quot;votes&quot;]), &quot;votes_total&quot;: 5}
+
+
+@mcp.tool()
+def tally_votes(room_id: str) -&gt; dict:
+    &quot;&quot;&quot;Count 5 votes, weight 1 each. Tie rule declared up front.
+
+    If tied and 議長 voted for a tied option, that option wins as tiebreak
+    (議長 still counts as 1 vote). If 議長 abstained or tie remains: TIE;
+    host may add one focused round only if time/quota remain, else defer.
+    &quot;&quot;&quot;
+    room = ROOMS.get(room_id)
+    if not room:
+        return {&quot;error&quot;: &quot;無效的會議室&quot;}
+    counts = Counter(v[&quot;decision&quot;] for v in room[&quot;votes&quot;].values())
+    if not counts:
+        return {&quot;status&quot;: &quot;NO_VOTES&quot;, &quot;counts&quot;: {}}
+    top = max(counts.values())
+    leaders = [d for d, c in counts.items() if c == top]
+    result = {&quot;counts&quot;: dict(counts), &quot;votes_cast&quot;: len(room[&quot;votes&quot;]),
+              &quot;votes_total&quot;: 5, &quot;chair_voted&quot;: room[&quot;chair&quot;] in room[&quot;votes&quot;]}
+    if len(leaders) == 1:
+        result.update(status=&quot;DECIDED&quot;, winner=leaders[0])
+    elif USER_SEAT in room[&quot;votes&quot;] and room[&quot;votes&quot;][USER_SEAT][&quot;decision&quot;] in leaders:
+        result.update(status=&quot;DECIDED_BY_SPEAKER_TIEBREAK&quot;,
+                      winner=room[&quot;votes&quot;][USER_SEAT][&quot;decision&quot;])
+    else:
+        result.update(status=&quot;TIE&quot;, leaders=leaders,
+                      next_step=&quot;有時間與發言額度才加開一輪聚焦討論，否則延後、不硬決&quot;)
+    return result
+
+
+if __name__ == &quot;__main__&quot;:
+    mcp.run()
+</pre>
+
+<h2>程式骨架 2｜muse_orchestrator.py（Host調度迴圈）</h2>
+<p class="small">示範：議長定題定時 → 4座位發言 → 主席壓縮黑板，輪轉3輪 → 5票結算。call_muse_stateless 換成你的 Muse API，messages 只放當次。</p>
+<pre>&quot;&quot;&quot;Host loop: 議長 sets topic+time with chair -&gt; 3 rounds -&gt; vote.
+Each Muse seat is a fresh one-shot call, no history carried.
+Shared context is only the public compressed board via MCP;
+each seat reads only its own private memory. Chair never votes.
+&quot;&quot;&quot;
+import asyncio
+
+MODEL_ROSTER = [&quot;Grok&quot;, &quot;Gemini&quot;, &quot;GPT&quot;, &quot;Claude&quot;, &quot;DeepSeek&quot;]
+USER_SEAT = &quot;議長&quot;
+ROLE_PERSONAS = {
+    &quot;Grok&quot;: &quot;犀利批判、找盲點。RAG專查缺點、風險、失敗案例；先反駁主流觀點。&quot;,
+    &quot;Gemini&quot;: &quot;宏觀整合。RAG專查跨領域影響、長期趨勢、替代方案；找折衷點。&quot;,
+    &quot;GPT&quot;: &quot;結構化。RAG專查標準規範、步驟拆解、評估指標；條列評估框架。&quot;,
+    &quot;DeepSeek&quot;: &quot;底層原理。RAG專查機制、複雜度、資源消耗；聚焦技術可行性。&quot;,
+    &quot;Claude&quot;: &quot;邊界與穩健。RAG專查副作用、邊界條件、長期風險。&quot;,
+}
+
+
+def build_prompt(role: str, is_chair: bool, topic: str) -&gt; str:
+    chair_rule = &quot;&quot;
+    if is_chair:
+        chair_rule = (&quot;\n【輪值主席】你不投票、不發表立場。只控場抓離題、&quot;
+                      &quot;呼叫 chair_compress_and_plan 壓縮黑板（共識/分歧/待解，400字內）&quot;
+                      &quot;並規劃下一輪。&quot;)
+    return f&quot;&quot;&quot;你現在是無記憶單次分支，忘記過去對話，只做這一次。
+角色：{role}。思維框架：{ROLE_PERSONAS[role]}
+唯一主題：【{topic}】嚴禁離題。{chair_rule}
+流程：1) enter_seat_and_load_memory 認領座位，讀公開壓縮黑板與你自己的私有記憶。
+2) ACTIVE 時先 query_topic_rag，再 save_private_note 存論據，
+   最後 post_statement 講150字內。主席改走 chair_compress_and_plan。
+3) VOTING 時 submit_vote 投一票（主席除外），理由50字內。&quot;&quot;&quot;
+
+
+async def call_muse_stateless(system_prompt: str, trigger: str) -&gt; str:
+    &quot;&quot;&quot;Replace with your Muse API call. messages contain only this turn.&quot;&quot;&quot;
+    # response = await muse_client.chat.completions.create(
+    #     model=&quot;muse&quot;,
+    #     messages=[{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: system_prompt},
+    #               {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: trigger}],
+    #     tools=mcp_tools)
+    print(f&quot;[dispatch] {trigger}&quot;)
+    return &quot;&quot;
+
+
+async def run_council(room_id: str, topic: str, duration_seconds: int = 600,
+                      round_index: int = 0, speaker_speaks: bool = False) -&gt; None:
+    &quot;&quot;&quot;議長 first tells chair topic + time; chair locks, plans, opens room.&quot;&quot;&quot;
+    chair = MODEL_ROSTER[round_index % len(MODEL_ROSTER)]
+    speakers = [r for r in MODEL_ROSTER if r != chair]
+    # Host calls MCP create_council_room(room_id, topic, duration_seconds, round_index)
+    print(f&quot;[議長-&gt;chair] 主題={topic} 時間={duration_seconds}s 主席={chair}（不投票）&quot;)
+    for round_no in range(1, 4):
+        for role in speakers:
+            await call_muse_stateless(
+                build_prompt(role, False, topic),
+                f&quot;第{round_no}輪，{role} 進房 {room_id} 發言&quot;)
+        if speaker_speaks:
+            print(f&quot;[議長 seat] 第{round_no}輪可發言（最多3次），或略過只投票&quot;)
+        await call_muse_stateless(
+            build_prompt(chair, True, topic),
+            f&quot;第{round_no}輪結束，主席 {chair} 壓縮黑板並規劃下一輪&quot;)
+    for voter in speakers + [USER_SEAT]:
+        print(f&quot;[vote] {voter} 投一票&quot;)
+    # Host calls MCP tally_votes(room_id)
+    print(&quot;[tally] 共5票各1票，主席不投票；平票依事先宣告規則處理&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    asyncio.run(run_council(&quot;room-1&quot;, &quot;範例主題&quot;, duration_seconds=600, round_index=3))
+</pre>
+
+<h2>System Prompt 補充 SOP</h2>
+<details class="card" open><summary>一般子代理／議長座位進場 SOP</summary><pre>1. enter_seat_and_load_memory 認領座位，讀公開壓縮黑板＋自己的私有記憶。
+2. ACTIVE：先 query_topic_rag（依你的角色角度查），
+   再 save_private_note 把論據存進自己私有區，
+   最後 post_statement 講150字內。議長座位可略過發言、只投票。
+3. VOTING：submit_vote 投一票，理由50字內。權重1，沒有放大。
+鐵律：只談鎖定主題；不讀、也不猜別人的私有記憶。</pre></details>
+<details class="card"><summary>輪值主席進場 SOP</summary><pre>1. 開房前：先聽 議長 給的主題跟討論時間，鎖題、計時、寫議程，再開房。
+2. 每輪：enter_seat_and_load_memory 看 raw logs，抓離題，
+   chair_compress_and_plan 壓成共識/分歧/待解（400字內），規劃下一輪問題。
+3. 你不投票、不發表立場、不改主題。時間到或額度滿就切投票，
+   計票交給 tally_votes，平票不由你裁決。</pre></details>
+
+<h2>一場怎麼跑完（重放順序）</h2>
+<ol>
+<li>議長 跟主席說主題跟討論時間（預設600秒、上限600秒）。</li>
+<li>主席鎖題、計時、規劃議程，開房；其他座位認領、確認主題。</li>
+<li>第1–3輪：4個非主席座位依序認領→RAG→存私有筆記→公開發言；議長 可發言或只看。主席每輪壓縮黑板。</li>
+<li>時間到或模型座位全滿3次，切 VOTING。</li>
+<li>4座位＋議長 共5票各1票，tally_votes 計票；平票依事先宣告規則，主席不投票。</li>
+</ol>
+<p class="note">重點一句：同一隻 Muse 換格不換腦袋靠的是隔離——公開黑板一份、私有記憶分格、主席只整理不表態、議長 一票跟大家一樣大。</p>
+</div></body></html>

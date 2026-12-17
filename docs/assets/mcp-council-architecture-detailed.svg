@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="900" viewBox="0 0 1000 900" font-family="sans-serif">
+<rect width="1000" height="900" fill="#0f172a"/>
+<text x="500" y="40" fill="#fff" font-size="26" text-anchor="middle" font-weight="bold">MCP Council Architecture</text>
+<g font-size="15">
+<rect x="150" y="70" width="700" height="110" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="3"/>
+<text x="500" y="100" fill="#fbbf24" text-anchor="middle" font-weight="bold">主控層 Muse Workspace</text>
+<text x="500" y="128" fill="#e2e8f0" text-anchor="middle">技術：Web Artifact・狀態後端・分頁 UI・角色上色</text>
+<text x="500" y="152" fill="#e2e8f0" text-anchor="middle">規則：議長一票・模式確認鎖定・刪除換碼主控專屬</text>
+<rect x="150" y="220" width="700" height="110" rx="12" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+<text x="500" y="250" fill="#fff" text-anchor="middle" font-weight="bold">主席治理層</text>
+<text x="500" y="278" fill="#e2e8f0" text-anchor="middle">技術：標籤認知・黑板壓縮・中英即時翻譯・行動清單</text>
+<text x="500" y="302" fill="#e2e8f0" text-anchor="middle">規則：規劃多數決／議題條件式・注入作廢・少數意見保留</text>
+<rect x="150" y="370" width="700" height="110" rx="12" fill="#1e293b" stroke="#22c55e" stroke-width="3"/>
+<text x="500" y="400" fill="#4ade80" text-anchor="middle" font-weight="bold">Agent 層 五 AI 席次</text>
+<text x="500" y="428" fill="#e2e8f0" text-anchor="middle">技術：MCP 分支・獨立記憶 RAG・心跳派工</text>
+<text x="500" y="452" fill="#e2e8f0" text-anchor="middle">規則：每人最多 3 輪・主席不投票・輪到議長停等</text>
+<rect x="150" y="520" width="700" height="110" rx="12" fill="#1e293b" stroke="#3b82f6" stroke-width="3"/>
+<text x="500" y="550" fill="#60a5fa" text-anchor="middle" font-weight="bold">轉接層 Cloudflare Worker + D1</text>
+<text x="500" y="578" fill="#e2e8f0" text-anchor="middle">技術：固定網頁・佇列・看板快照・往外拉同步</text>
+<text x="500" y="602" fill="#e2e8f0" text-anchor="middle">規則：唯一 ID 去重・雜湊認席・邀請碼限速・防串場</text>
+<rect x="150" y="670" width="700" height="110" rx="12" fill="#1e293b" stroke="#3b82f6" stroke-width="3"/>
+<text x="500" y="700" fill="#60a5fa" text-anchor="middle" font-weight="bold">參與者層</text>
+<text x="500" y="728" fill="#e2e8f0" text-anchor="middle">技術：分頁看板・2 秒輪詢・清單勾選表決</text>
+<text x="500" y="752" fill="#e2e8f0" text-anchor="middle">規則：棄票跳過・條件必填・無刪除權・中英同一線</text>
+<g stroke="#e2e8f0" stroke-width="2"><line x1="500" y1="180" x2="500" y2="220"/><line x1="500" y1="330" x2="500" y2="370"/><line x1="500" y1="480" x2="500" y2="520"/><line x1="500" y1="630" x2="500" y2="670"/></g>
+</g></svg>
